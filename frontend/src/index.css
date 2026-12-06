@@ -58,7 +58,7 @@
 .vf-preview-main { min-width:0; padding:21px 20px; }
 .vf-preview-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .vf-preview-heading small,.vf-metric-row small,.vf-chart-head small { font:8px "DM Mono",monospace; letter-spacing:.08em; color:#929b92; }
-.vf-preview-heading h3 { margin:5px 0 0; font-size:16px; letter-spacing:-.04em; }
+.vf-preview-heading h2 { margin:5px 0 0; font-size:16px; letter-spacing:-.04em; }
 .vf-state { color:#71805c; font:8px "DM Mono",monospace; }
 .vf-metric-row { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:20px; }
 .vf-metric-row>div { min-width:0; padding:10px; background:white; border:1px solid #e4e8e0; border-radius:6px; }
@@ -137,7 +137,7 @@
  .vf-preview-side { padding:13px 7px; }
  .vf-preview-side b { font-size:7px; padding:7px 5px; }
  .vf-preview-main { padding:14px 10px; }
- .vf-preview-heading h3 { font-size:13px; }
+ .vf-preview-heading h2 { font-size:13px; }
  .vf-metric-row { gap:4px; }
  .vf-metric-row>div { padding:7px 5px; }
  .vf-metric-row strong { font-size:17px; }

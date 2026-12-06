@@ -7,7 +7,7 @@ import { LandingPage } from "../pages/LandingPage";
 import { AuthPage } from "../pages/AuthPage";
 
 describe("VERIFLOW Frontend & Accessibility Smoke Tests", () => {
-  it("renders the LandingPage with VERIFLOW tagline and zero axe-core critical violations", async () => {
+  it("renders the current VERIFLOW landing content with zero axe-core critical violations", async () => {
     const { container } = render(
       <AuthProvider>
         <MemoryRouter>
@@ -17,7 +17,7 @@ describe("VERIFLOW Frontend & Accessibility Smoke Tests", () => {
     );
 
     expect(screen.getByText(/Don't Just Build Software\. Prove It Works\./i)).toBeTruthy();
-    expect(screen.getByRole("heading", { name: /Six Real Verification Engines/i })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /Six ways to look closer/i })).toBeTruthy();
 
     const results = await axe.run(container, {
       rules: { "color-contrast": { enabled: false } }, // jsdom lacks computed CSS layout
@@ -34,7 +34,7 @@ describe("VERIFLOW Frontend & Accessibility Smoke Tests", () => {
       </AuthProvider>
     );
 
-    expect(screen.getByLabelText(/Work email/i)).toBeTruthy();
+    expect(screen.getByLabelText(/Email address/i)).toBeTruthy();
     expect(screen.getByLabelText(/Password/i)).toBeTruthy();
 
     const results = await axe.run(container, {

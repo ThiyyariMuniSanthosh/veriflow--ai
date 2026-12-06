@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Activity, ArrowRight, Check, CheckCircle2, Code2, FileCheck2, Lock, ShieldCheck, Target, Zap, ScanLine, Braces, Gauge } from "lucide-react";
+import { Activity, ArrowRight, Check, CheckCircle2, Code2, FileCheck2, Lock, ShieldCheck, Target, ScanLine, Braces, Gauge } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
 const ENGINES = [

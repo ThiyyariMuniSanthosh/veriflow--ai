@@ -16,7 +16,7 @@ describe("VERIFLOW Frontend & Accessibility Smoke Tests", () => {
       </AuthProvider>
     );
 
-    expect(screen.getByText(/Don't Just Build Software\. Prove It Works\./i)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /Confidence is good\. Evidence is better\./i })).toBeTruthy();
     expect(screen.getByRole("heading", { name: /Six ways to look closer/i })).toBeTruthy();
 
     const results = await axe.run(container, {

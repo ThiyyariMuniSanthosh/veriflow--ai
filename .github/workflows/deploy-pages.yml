@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "frontend/**"
+      - ".env.production.example"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -34,6 +35,10 @@ jobs:
       - name: Install dependencies
         working-directory: frontend
         run: npm ci
+
+      - name: Configure Firebase web environment
+        working-directory: frontend
+        run: cp ../.env.production.example .env.production
 
       - name: Build frontend
         working-directory: frontend

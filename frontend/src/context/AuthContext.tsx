@@ -5,9 +5,10 @@ import {
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
   updateProfile,
+  type User as FirebaseUser,
 } from "firebase/auth";
-import { api, getStoredToken, setStoredToken } from "../services/api";
-import { auth as firebaseAuth, isFirebaseWebConfigured } from "../services/firebase";
+import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { auth as firebaseAuth, db, isFirebaseWebConfigured } from "../services/firebase";
 import type { HealthInfo, UserProfile } from "../types";
 
 interface AuthContextValue {
@@ -22,97 +23,113 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function profileFromFirebase(user: FirebaseUser): UserProfile {
+  const now = new Date().toISOString();
+  return {
+    uid: user.uid,
+    email: user.email ?? "",
+    display_name: user.displayName?.trim() || user.email?.split("@")[0] || "Developer",
+    auth_mode: "firebase",
+    created_at: user.metadata.creationTime ?? now,
+    role: "developer",
+    organization: "",
+  };
+}
+
+async function syncUserProfile(user: FirebaseUser): Promise<UserProfile> {
+  if (!db) throw new Error("Firebase Firestore is not configured. Check your VITE_FIREBASE_* settings.");
+  const ref = doc(db, "users", user.uid);
+  const snapshot = await getDoc(ref);
+  const fallback = profileFromFirebase(user);
+  if (!snapshot.exists()) {
+    const now = new Date().toISOString();
+    await setDoc(ref, {
+      ...fallback,
+      updated_at: now,
+      created_at: fallback.created_at,
+    });
+    return fallback;
+  }
+
+  const saved = snapshot.data();
+  const profile: UserProfile = {
+    uid: user.uid,
+    email: user.email ?? "",
+    display_name: typeof saved.display_name === "string" ? saved.display_name : fallback.display_name,
+    auth_mode: "firebase",
+    created_at: typeof saved.created_at === "string" ? saved.created_at : fallback.created_at,
+    role: typeof saved.role === "string" ? saved.role : "developer",
+    organization: typeof saved.organization === "string" ? saved.organization : "",
+  };
+
+  if (profile.email !== saved.email || profile.display_name !== saved.display_name) {
+    await setDoc(ref, {
+      ...profile,
+      updated_at: new Date().toISOString(),
+    }, { merge: true });
+  }
+  return profile;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [health, setHealth] = useState<HealthInfo | null>(null);
+  const [health] = useState<HealthInfo | null>(null);
   const [loading, setLoading] = useState(true);
 
   const refreshUser = async () => {
-    const token = getStoredToken();
-    if (!token) {
+    if (!firebaseAuth?.currentUser) {
       setUser(null);
       return;
     }
-    try {
-      const me = await api.me();
-      setUser(me);
-    } catch {
-      setStoredToken(null);
-      setUser(null);
-    }
+    const profile = await syncUserProfile(firebaseAuth.currentUser);
+    setUser(profile);
   };
 
   useEffect(() => {
-    let active = true;
-    let unsub: (() => void) | undefined;
-    (async () => {
-      let backendFirebaseActive = false;
-      try {
-        const h = await api.health();
-        if (active) setHealth(h);
-        backendFirebaseActive = Boolean(h?.firebase_configured);
-      } catch {
-        if (active) setHealth(null);
-      }
-
-      if (isFirebaseWebConfigured && firebaseAuth && backendFirebaseActive) {
-        unsub = onAuthStateChanged(firebaseAuth, async (fbUser) => {
-          if (!active) return;
-          if (fbUser) {
-            const token = await fbUser.getIdToken();
-            setStoredToken(token);
-            await refreshUser();
-          } else {
-            setStoredToken(null);
-            setUser(null);
-          }
-          if (active) setLoading(false);
-        });
-      } else {
-        await refreshUser();
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-      if (unsub) unsub();
-    };
-  }, []);
-
-  const useFirebaseAuth = Boolean(isFirebaseWebConfigured && firebaseAuth && health?.firebase_configured);
-
-  const login = async (email: string, password: string) => {
-    if (useFirebaseAuth && firebaseAuth) {
-      const cred = await signInWithEmailAndPassword(firebaseAuth, email, password);
-      const token = await cred.user.getIdToken();
-      setStoredToken(token);
-      await refreshUser();
+    if (!isFirebaseWebConfigured || !firebaseAuth || !db) {
+      setLoading(false);
       return;
     }
-    const res = await api.login({ email, password });
-    setStoredToken(res.access_token);
-    setUser(res.user);
+    const unsubscribe = onAuthStateChanged(firebaseAuth, async (firebaseUser) => {
+      try {
+        if (firebaseUser) {
+          const profile = await syncUserProfile(firebaseUser);
+          setUser(profile);
+        } else {
+          setUser(null);
+        }
+      } catch (error) {
+        console.error("Unable to load the Firebase user profile:", error);
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
+    });
+    return unsubscribe;
+  }, []);
+
+  const login = async (email: string, password: string) => {
+    if (!firebaseAuth || !db) {
+      throw new Error("Firebase is not configured. Add the Firebase web app settings before signing in.");
+    }
+    const credential = await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
+    setUser(await syncUserProfile(credential.user));
   };
 
   const register = async (email: string, password: string, displayName: string) => {
-    if (useFirebaseAuth && firebaseAuth) {
-      const cred = await createUserWithEmailAndPassword(firebaseAuth, email, password);
-      await updateProfile(cred.user, { displayName });
-      const token = await cred.user.getIdToken(true);
-      setStoredToken(token);
-      await refreshUser();
-      return;
+    if (!firebaseAuth || !db) {
+      throw new Error("Firebase is not configured. Add the Firebase web app settings before creating an account.");
     }
-    const res = await api.register({ email, password, display_name: displayName });
-    setStoredToken(res.access_token);
-    setUser(res.user);
+    const cleanName = displayName.trim();
+    if (cleanName.length < 2) throw new Error("Please enter a name with at least 2 characters.");
+    const credential = await createUserWithEmailAndPassword(firebaseAuth, email.trim(), password);
+    await updateProfile(credential.user, { displayName: cleanName });
+    await credential.user.reload();
+    setUser(await syncUserProfile(firebaseAuth.currentUser ?? credential.user));
   };
 
   const logout = async () => {
-    if (useFirebaseAuth && firebaseAuth) {
-      await firebaseSignOut(firebaseAuth);
-    }
-    setStoredToken(null);
+    if (firebaseAuth) await firebaseSignOut(firebaseAuth);
     setUser(null);
   };
 

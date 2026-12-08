@@ -5,12 +5,12 @@ import { getFirestore, type Firestore } from "firebase/firestore";
 // Firebase web-app configuration is public client configuration.
 // Environment variables can override these defaults for other deployments.
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyDCCC8o607k1qjsYXe2cQ1vvGZwHmUTPu0",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "veriflow-ai-prod.firebaseapp.com",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "veriflow-ai-prod",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "veriflow-ai-prod.firebasestorage.app",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "569551287534",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:569551287534:web:38cd3f060c33ae93ce6fff",
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyB-UONABS_5t3tig0sczMvoo57ZiNg8BZ8",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "veriflowai.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "veriflowai",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "veriflowai.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "583550045739",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:583550045739:web:b4cf64d2010cb0f13fe46e",
 };
 
 export const isFirebaseWebConfigured = Boolean(

@@ -32,7 +32,10 @@ function profileFromFirebase(user: FirebaseUser): UserProfile {
     email: user.email ?? "",
     display_name: displayName,
     auth_mode: "firebase",
-    created_at: user.metadata.creationTime ?? now,
+    // Firestore rules require an ISO 8601 timestamp; Firebase creationTime is a display string.
+    created_at: user.metadata.creationTime
+      ? new Date(user.metadata.creationTime).toISOString()
+      : now,
     role: "developer",
     organization: "",
   };

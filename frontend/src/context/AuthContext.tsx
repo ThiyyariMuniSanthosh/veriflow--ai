@@ -7,7 +7,7 @@ import {
   updateProfile,
   type User as FirebaseUser,
 } from "firebase/auth";
-import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 import { auth as firebaseAuth, db, isFirebaseWebConfigured } from "../services/firebase";
 import type { HealthInfo, UserProfile } from "../types";
 

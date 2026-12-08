@@ -66,7 +66,7 @@ export function AuthPage() {
             <button type="button" onClick={() => {setMode("register");setError(null);}} className={mode === "register" ? "selected" : ""}>Create account</button>
           </div>
 
-          <div className="vf-auth-provider">AUTHENTICATION <span>{isFirebaseWebConfigured && health?.firebase_configured ? "FIREBASE" : "API SESSION"}</span></div>
+          <div className="vf-auth-provider">AUTHENTICATION <span>{isFirebaseWebConfigured ? "FIREBASE" : "NOT CONFIGURED"}</span></div>
           {error && <div className="vf-auth-error"><ErrorBanner message={error}/></div>}
 
           <form onSubmit={handleSubmit} className="vf-auth-form">

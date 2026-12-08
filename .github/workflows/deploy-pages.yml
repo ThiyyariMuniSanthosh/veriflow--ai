@@ -39,6 +39,7 @@ jobs:
         working-directory: frontend
         env:
           VITE_API_BASE_URL: https://veriflow-api-production.up.railway.app/api
+          VITE_BASE_PATH: /veriflow--ai/
         run: npm run build
 
       - name: Upload Pages artifact

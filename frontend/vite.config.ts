@@ -2,8 +2,8 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
-  // GitHub Pages serves this repository from /veriflow--ai/.
-  base: "/veriflow--ai/",
+  // Firebase Hosting uses the root path; GitHub Pages uses the repository subpath.
+  base: process.env.VITE_BASE_PATH || "/",
   plugins: [react()],
   server: {
     port: 5173,

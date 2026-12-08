@@ -25,10 +25,12 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 function profileFromFirebase(user: FirebaseUser): UserProfile {
   const now = new Date().toISOString();
+  const emailName = user.email?.split("@")[0] ?? "";
+  const displayName = user.displayName?.trim() || (emailName.length >= 2 ? emailName : "Developer");
   return {
     uid: user.uid,
     email: user.email ?? "",
-    display_name: user.displayName?.trim() || user.email?.split("@")[0] || "Developer",
+    display_name: displayName,
     auth_mode: "firebase",
     created_at: user.metadata.creationTime ?? now,
     role: "developer",

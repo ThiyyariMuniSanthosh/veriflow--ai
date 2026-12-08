@@ -1,3 +1,5 @@
+import { auth as firebaseAuth, db as firestoreDb } from "./firebase";
+import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from "firebase/firestore";
 import type {
   AssistantContextAnalysis,
   AssistantMessageRecord,
@@ -94,22 +96,54 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
-  listProjects: () => request<ProjectRecord[]>("/projects"),
-  getProject: (id: string) => request<ProjectRecord>(`/projects/${id}`),
-  createProject: (payload: {
+  listProjects: async () => {
+    if (firestoreDb && firebaseAuth?.currentUser) {
+      const q = query(collection(firestoreDb, "projects"), where("user_id", "==", firebaseAuth.currentUser.uid));
+      const snapshot = await getDocs(q);
+      return snapshot.docs.map((item) => item.data() as ProjectRecord)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    }
+    return request<ProjectRecord[]>("/projects");
+  },
+
+  getProject: async (id: string) => {
+    if (firestoreDb && firebaseAuth?.currentUser) {
+      const snapshot = await getDoc(doc(firestoreDb, "projects", id));
+      if (!snapshot.exists() || snapshot.data().user_id !== firebaseAuth.currentUser.uid) {
+        throw new Error("Project not found or access denied.");
+      }
+      return snapshot.data() as ProjectRecord;
+    }
+    return request<ProjectRecord>("/projects/" + id);
+  },
+
+  createProject: async (payload: {
     name: string;
     description: string;
     intended_users: string;
     tech_stack: string[];
     target_url?: string | null;
     authorized_target_confirmed: boolean;
-  }) =>
-    request<ProjectRecord>("/projects", {
+  }) => {
+    if (firestoreDb && firebaseAuth?.currentUser) {
+      const id = doc(collection(firestoreDb, "projects")).id;
+      const now = new Date().toISOString();
+      const project: ProjectRecord = {
+        id, user_id: firebaseAuth.currentUser.uid, ...payload,
+        selected_engines: [], detected_category: "general",
+        source_files_count: 0, source_label: "No files uploaded",
+        latest_run_id: null, created_at: now, updated_at: now,
+      };
+      await setDoc(doc(firestoreDb, "projects", id), project);
+      return project;
+    }
+    return request<ProjectRecord>("/projects", {
       method: "POST",
       body: JSON.stringify(payload),
-    }),
+    });
+  },
 
-  updateProject: (
+  updateProject: async (
     id: string,
     payload: Partial<{
       name: string;
@@ -120,14 +154,35 @@ export const api = {
       authorized_target_confirmed: boolean;
       selected_engines: EngineCategory[];
     }>
-  ) =>
-    request<ProjectRecord>(`/projects/${id}`, {
+  ) => {
+    if (firestoreDb && firebaseAuth?.currentUser) {
+      const ref = doc(firestoreDb, "projects", id);
+      const snapshot = await getDoc(ref);
+      if (!snapshot.exists() || snapshot.data().user_id !== firebaseAuth.currentUser.uid) {
+        throw new Error("Project not found or access denied.");
+      }
+      const updated = { ...payload, updated_at: new Date().toISOString() };
+      await updateDoc(ref, updated);
+      return { ...snapshot.data(), ...updated } as ProjectRecord;
+    }
+    return request<ProjectRecord>("/projects/" + id, {
       method: "PATCH",
       body: JSON.stringify(payload),
-    }),
+    });
+  },
 
-  deleteProject: (id: string) =>
-    request<void>(`/projects/${id}`, { method: "DELETE" }),
+  deleteProject: async (id: string) => {
+    if (firestoreDb && firebaseAuth?.currentUser) {
+      const ref = doc(firestoreDb, "projects", id);
+      const snapshot = await getDoc(ref);
+      if (!snapshot.exists() || snapshot.data().user_id !== firebaseAuth.currentUser.uid) {
+        throw new Error("Project not found or access denied.");
+      }
+      await deleteDoc(ref);
+      return;
+    }
+    return request<void>("/projects/" + id, { method: "DELETE" });
+  },
 
   listFiles: (projectId: string) =>
     request<{ project_id: string; files: Array<{ path: string; size_bytes: number }> }>(

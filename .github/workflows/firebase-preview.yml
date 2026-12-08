@@ -44,7 +44,7 @@ jobs:
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_VERIFLOW_AI_PROD }}
-          projectId: veriflow-ai-prod
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_VERIFLOWAI }}
+          projectId: veriflowai
           channelId: upgrade-preview
           expires: 7d
